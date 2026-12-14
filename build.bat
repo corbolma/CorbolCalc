@@ -18,7 +18,7 @@ if exist lang for %%F in (lang\*.txt) do if /i not "%%~nF"=="_template" call set
   /win32icon:corbolcalc.ico /resource:corbolcalc.ico,CorbolCalc.corbolcalc.ico ^
   /r:"%WM%\Windows.Foundation.winmd" /r:"%WM%\Windows.Globalization.winmd" /r:"%WM%\Windows.Media.winmd" /r:"%WM%\Windows.Storage.winmd" /r:"%NET%\System.Runtime.dll" /r:"%NET%\System.Threading.Tasks.dll" /r:"%NET%\System.Runtime.InteropServices.WindowsRuntime.dll" ^
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Xml.dll /r:System.Xml.Linq.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:System.Security.dll ^
-  CorbolCalc.cs Version.cs Sheet.cs Formula.cs Functions.cs Units.cs FileIO.cs Ods.cs MainForm.cs MainForm.Ai.cs MainForm.Page.cs MainForm.Templates.cs MainForm.Hands.cs HandsFree.cs Page.cs PageView.cs PageVoice.cs PageExport.cs Docx.cs Rich.cs TabStrip.cs Lang.cs AiDownloader.cs AiProviders.cs ClaudeCode.cs LocalAi.cs AiSettingsForm.cs CorbolLink.cs Updater.cs %LANGRES%
+  CorbolCalc.cs Version.cs Sheet.cs Formula.cs Functions.cs Units.cs FileIO.cs Ods.cs MainForm.cs MainForm.Ai.cs MainForm.Page.cs MainForm.Templates.cs MainForm.Hands.cs HandsFree.cs Page.cs PageView.cs PageVoice.cs PageExport.cs Docx.cs Rich.cs TabStrip.cs Lang.cs AiDownloader.cs AiProviders.cs LocalAi.cs AiSettingsForm.cs CorbolLink.cs CorbolAi.cs Updater.cs %LANGRES%
 if errorlevel 1 (
   echo Compilazione fallita.
   exit /b 1

@@ -15,6 +15,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Corbol;
 
 namespace CorbolCalc
 {
@@ -212,7 +213,7 @@ namespace CorbolCalc
             aiTips.SetToolTip(aiSend, L.T("Chiedi all'assistente (Invio; Maiusc+Invio per andare a capo)", "Ask the assistant (Enter; Shift+Enter for a new line)"));
             string why;
             var p = AiProvider(out why);
-            string name = p != null ? ClaudeCodeProvider.DisplayNameOf(p) : null;
+            string name = p != null ? AiCore.DisplayName(p) : null;
             aiService.Text = string.IsNullOrEmpty(name) ? "" : "· " + name;
             aiTips.SetToolTip(aiService, name);
             UpdateWebDot();
@@ -339,7 +340,7 @@ namespace CorbolCalc
         }
 
         // Il provider scelto, o null con il motivo
-        IAiProvider AiProvider(out string why)
+        IAiEngine AiProvider(out string why)
         {
             why = null;
             if (!AiSettings.Enabled)
@@ -361,7 +362,7 @@ namespace CorbolCalc
         }
 
         // Prima volta con un servizio in rete: si chiede il permesso di mandare il contenuto del foglio
-        bool Consent(IAiProvider p)
+        bool Consent(IAiEngine p)
         {
             if (!p.SendsTextOutside) return true;
             string key = "ai.consent." + AiSettings.Provider;
@@ -376,7 +377,7 @@ namespace CorbolCalc
             return true;
         }
 
-        IAiProvider ReadyProvider()
+        IAiEngine ReadyProvider()
         {
             string why;
             var p = AiProvider(out why);
@@ -451,7 +452,7 @@ Rules:
 
             // La conversazione finora (solo le domande e le risposte), poi il foglio com'è adesso e la domanda nuova
             // Ricerca su internet (solo Claude Code, se permessa nelle impostazioni)
-            var webCc = AiSettings.ClaudeCodeWeb ? p as ClaudeCodeProvider : null;
+            var webCc = AiSettings.ClaudeCodeWeb ? AiCore.Unwrap(p) as ClaudeCodeEngine : null;   // il motore vero, dentro l'anonimizzazione
             var req = new AiRequest { System = (d.Page != null ? PagePrompt : SystemPrompt) + (webCc != null ? WebPrompt : ""), MaxTokens = 8000 };
             foreach (var m in aiHistory.Skip(Math.Max(0, aiHistory.Count - 12))) req.Messages.Add(m);
             req.Messages.Add(new AiMessage("user", (d.Page != null ? PageContext(d) : SheetContext(d)) + "\n\nRequest: " + request));
