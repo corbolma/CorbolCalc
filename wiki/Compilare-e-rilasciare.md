@@ -17,7 +17,7 @@ Non serve Visual Studio né l'SDK .NET: si usa il compilatore C# di .NET Framewo
 | `Sheet.cs`, `Formula.cs`, `Functions.cs`, `Units.cs` | foglio, formule, funzioni, unità di misura |
 | `Rich.cs`, `TabStrip.cs` | testo con grassetto e corsivo, linguette delle schede |
 | `FileIO.cs`, `Ods.cs`, `Docx.cs` | CSV/TSV, tabelle incollate come testo, .xlsx; .ods; .docx aperti come foglio libero |
-| `AiProviders.cs`, `AiSettingsForm.cs`, `LocalAi.cs`, `AiDownloader.cs` | impostazioni e servizi dell'assistente, assistente locale |
+| `AiProviders.cs`, `AiHost.cs`, `LocalAi.cs`, `AiDownloader.cs` | impostazioni e servizi dell'assistente (la finestra è `CorbolAiForm.cs`, comune a tutte le app Corbol), assistente locale |
 | `CorbolAi.cs` | motore IA comune a tutte le app Corbol (**file condiviso**, va tenuto identico) |
 | `CorbolLink.cs` | collegamento tra le app Corbol (**file condiviso**, va tenuto identico) |
 | `Updater.cs` | aggiornamento automatico da GitHub |

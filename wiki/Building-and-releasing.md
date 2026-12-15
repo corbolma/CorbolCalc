@@ -17,7 +17,7 @@ No Visual Studio or .NET SDK needed: the C# compiler of .NET Framework 4.x inclu
 | `Sheet.cs`, `Formula.cs`, `Functions.cs`, `Units.cs` | sheet, formulas, functions, units |
 | `Rich.cs`, `TabStrip.cs` | text with bold and italic, tab strip |
 | `FileIO.cs`, `Ods.cs`, `Docx.cs` | CSV/TSV, tables pasted as text, .xlsx; .ods; .docx opened as a free page |
-| `AiProviders.cs`, `AiSettingsForm.cs`, `LocalAi.cs`, `AiDownloader.cs` | assistant settings and services, local assistant |
+| `AiProviders.cs`, `AiHost.cs`, `LocalAi.cs`, `AiDownloader.cs` | assistant settings and services (the window is `CorbolAiForm.cs`, shared by all Corbol apps), local assistant |
 | `CorbolAi.cs` | AI engine shared by all Corbol apps (**shared file**, keep it identical) |
 | `CorbolLink.cs` | link between the Corbol apps (**shared file**, keep it identical) |
 | `Updater.cs` | automatic updates from GitHub |
