@@ -45,3 +45,8 @@ Con **Stesse impostazioni in tutte le app Corbol** servizio, chiavi, modelli e d
 Con l'assistente locale non esce niente dal PC. Con un servizio in rete vengono inviati il contenuto del foglio e le tue richieste. La prima volta che usi un servizio in rete CorbolCalc chiede conferma prima di inviare il foglio.
 
 CorbolCalc non raccoglie dati: senza assistente non va in rete, se non per il controllo degli aggiornamenti su GitHub.
+
+## Memoria (tutte le app Corbol)
+*Dalla 0.15.1.* Nelle impostazioni dell'assistente la casella **Ricorda le risposte e riusale senza richiederle all'IA** accende o spegne la memoria. È una sola per tutte le app e tutti i servizi, ed è accesa all'inizio.
+
+Per ora la usa soltanto la scheda Lisp di **CorbolPrompt**, con `(know "domanda")`: CorbolCalc non salva e non riusa risposte. Le risposte restano su questo PC, in file leggibili (`%LOCALAPPDATA%\Corbol\brain`); password e chiavi riconosciute non si salvano. Spegnerla non cancella niente. Vedi [la memoria](https://github.com/corbolma/CorbolPrompt/wiki/Lisp#la-memoria) nella wiki di CorbolPrompt.

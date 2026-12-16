@@ -45,3 +45,8 @@ With **Same settings in all Corbol apps** service, keys, models and personal dat
 With the local assistant nothing leaves the PC. With an online service the content of the sheet and your requests are sent. The first time you use an online service CorbolCalc asks for confirmation before sending the sheet.
 
 CorbolCalc collects no data: without the assistant it only goes online to check GitHub for updates.
+
+## Memory (all Corbol apps)
+*Since 0.15.1.* In the assistant settings the box **Remember the answers and reuse them without asking the AI again** turns the memory on or off. There is one switch for all the apps and services, and it is on at first.
+
+For now only **CorbolPrompt**'s Lisp tab uses it, with `(know "question")`: CorbolCalc neither saves nor reuses answers. The answers stay on this PC, in readable files (`%LOCALAPPDATA%\Corbol\brain`); recognized passwords and keys are not saved. Turning it off deletes nothing. See [the memory](https://github.com/corbolma/CorbolPrompt/wiki/Lisp-guide#the-memory) in CorbolPrompt's wiki.
