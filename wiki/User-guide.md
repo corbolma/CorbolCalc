@@ -34,6 +34,7 @@ The full list, with the exact names, is in *? > Available functions*. For text w
 ## Formats and look
 - **Formats**: number, integer, currency, percentage, date, more/fewer decimals.
 - **Cell look** (*Format* menu): fill and text color, bold (`Ctrl+B`) and italic (`Ctrl+I`), font and size (boxes to the right of the formula bar), thin or thick borders, left, center or right alignment.
+- **Width and height**: drag the edge of the column letters or row numbers; double-click the edge to fit. *Format > Row and column size…* lets you type the sizes in millimeters for all chosen columns and rows, or set them back to automatic. They are saved in xlsx and ods files.
 - **Merged cells**: *Merge and center*, *Merge cells*, *Unmerge cells*.
 - Copy, paste and fill carry the look and the merged cells along.
 

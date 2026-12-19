@@ -468,6 +468,21 @@ namespace CorbolCalc
                 v.Change(() => { if (it.IsTable) p.SetTableWidth(it, w); else it.W = w; p.KeepInside(it); });
                 return Done(v, it);
             }
+            // "titolo alto 3 centimetri": l'altezza della casella di testo (non "sposta ... in alto 3 cm")
+            m = Regex.Match(s, @"^(?!(?:sposta|muovi|porta|move|put)\b)(?:(?:rendi|fai|metti|make)\s+)?(.*?)\s*(?<!\b(?:in|verso|più|piu|a)\s)\b(?:alt[oa]|tall|high)\s+(" + NumRx + @")\s*(" + UnitRx + ")$", IC);
+            if (m.Success)
+            {
+                var it = m.Groups[1].Value.Length == 0 ? v.Selected : p.Find(m.Groups[1].Value, v.Selected);
+                double h;
+                if (it == null || it.IsTable || !Mm(m.Groups[2].Value, m.Groups[3].Value, out h) || h < 3) return null;
+                v.Change(() =>
+                {
+                    if (it.IsText) it.H = Math.Min(p.Height, h);
+                    else { var b = p.Bounds(it); it.W = Math.Max(5, Math.Min(p.Width, Math.Round(b.Width * h / Math.Max(1, b.Height), 1))); }
+                    p.KeepInside(it);
+                });
+                return Done(v, it);
+            }
             m = Regex.Match(s, @"^(?:centra|center)(?:\s+(.+))?$", IC);
             if (m.Success)
             {

@@ -389,6 +389,17 @@ namespace CorbolCalc
                         for (int c = min; c <= max; c++) s.ColWidths[c - 1] = (int)Math.Round(w * 7 + 5);
                     }
 
+                // altezze delle righe scelte a mano (quelle senza customHeight Excel le calcola da sé)
+                foreach (var row in ws.Descendants(X + "row"))
+                {
+                    double ht;
+                    int rn;
+                    string ch = (string)row.Attribute("customHeight") ?? "";
+                    if ((ch != "1" && ch != "true") || !int.TryParse((string)row.Attribute("r") ?? "", out rn) || rn < 1 ||
+                        !double.TryParse((string)row.Attribute("ht") ?? "", NumberStyles.Float, CultureInfo.InvariantCulture, out ht)) continue;
+                    s.RowHeights[rn - 1] = Math.Max(4, (int)Math.Round(ht / 0.75));
+                }
+
                 var shared = new Dictionary<string, KeyValuePair<long, string>>();   // si -> (cella, formula) della formula condivisa
                 foreach (var c in ws.Descendants(X + "c"))
                 {
@@ -652,7 +663,8 @@ namespace CorbolCalc
             sheet.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
             sheet.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
             if (s.UsedRows > 0) sheet.Append("<dimension ref=\"A1:" + Sheet.Address(s.UsedRows - 1, Math.Max(0, s.UsedCols - 1)) + "\"/>");
-            if (lay != null) sheet.Append("<sheetViews><sheetView showGridLines=\"0\" workbookViewId=\"0\"/></sheetViews>");
+            // sempre: senza sheetViews Excel legge le altezze delle righe più basse (30 punti diventano 24)
+            sheet.Append("<sheetViews><sheetView" + (lay != null ? " showGridLines=\"0\"" : "") + " workbookViewId=\"0\"/></sheetViews>");
             if (s.ColWidths.Count > 0)
             {
                 sheet.Append("<cols>");
@@ -666,11 +678,14 @@ namespace CorbolCalc
             sheet.Append("<sheetData>");
             var rows = all.GroupBy(kv => Sheet.KeyRow(kv.Key)).ToDictionary(g => g.Key, g => g.ToList());
             if (lay != null) foreach (int r in lay.RowMm.Keys) if (!rows.ContainsKey(r)) rows[r] = new List<KeyValuePair<long, Cell>>();
+            foreach (int r in s.RowHeights.Keys) if (!rows.ContainsKey(r)) rows[r] = new List<KeyValuePair<long, Cell>>();
             foreach (var row in rows.OrderBy(g => g.Key))
             {
                 double mm;
-                sheet.Append("<row r=\"" + (row.Key + 1) + "\"" + (lay != null && lay.RowMm.TryGetValue(row.Key, out mm)
-                    ? " ht=\"" + (mm / PageDoc.PtMm).ToString("0.##", CultureInfo.InvariantCulture) + "\" customHeight=\"1\"" : "") + ">");
+                int px;
+                double? pt = lay != null && lay.RowMm.TryGetValue(row.Key, out mm) ? mm / PageDoc.PtMm : s.RowHeights.TryGetValue(row.Key, out px) ? px * 0.75 : (double?)null;
+                sheet.Append("<row r=\"" + (row.Key + 1) + "\"" + (pt != null
+                    ? " ht=\"" + pt.Value.ToString("0.##", CultureInfo.InvariantCulture) + "\" customHeight=\"1\"" : "") + ">");
                 foreach (var kv in row.Value.OrderBy(kv => Sheet.KeyCol(kv.Key)))
                 {
                     int r = row.Key, c = Sheet.KeyCol(kv.Key);

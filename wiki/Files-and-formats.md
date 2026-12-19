@@ -14,14 +14,14 @@
 Saving first writes a temporary file and then replaces the original.
 
 ## Excel (.xlsx)
-- Values, formulas (including Excel's shared formulas), number formats, colors (including Excel theme colors), bold, italic, borders, alignment, merged cells and column widths.
+- Values, formulas (including Excel's shared formulas), number formats, colors (including Excel theme colors), bold, italic, borders, alignment, merged cells, column widths and row heights.
 - The active sheet opens, or the first one with data. If the file has more than one, it is saved under another name, so the others are not lost.
 - Formulas with functions CorbolCalc does not know (for example `XLOOKUP`) show the value calculated by Excel.
 - `=AI(...)` cells are saved as values.
 - Numbers with a unit stay numbers, with the unit in the format (see [[Units]]).
 
 ## LibreOffice (.ods)
-Reading and saving of values, formulas (converted from OpenFormula syntax, for example `of:=SUM([.A1:.A3])`), number formats, dates, colors, bold, italic, borders, alignment, merged cells and column widths. As with .xlsx the active sheet opens; formulas pointing to other sheets keep the value saved in the file.
+Reading and saving of values, formulas (converted from OpenFormula syntax, for example `of:=SUM([.A1:.A3])`), number formats, dates, colors, bold, italic, borders, alignment, merged cells, column widths and row heights. As with .xlsx the active sheet opens; formulas pointing to other sheets keep the value saved in the file.
 
 ## CSV and TSV
 Separator (`;` `,` tab) and encoding (UTF-8, UTF-16, ANSI) are detected automatically. CSV saves values only: if the sheet has formulas, CorbolCalc suggests .xlsx.

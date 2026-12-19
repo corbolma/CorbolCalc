@@ -16,6 +16,7 @@ Open it from the **+** of the tabs (*Free A4 page*) or with `Ctrl+Shift+N`; star
 - Arrows: 1 mm; with `Shift`: 1 cm.
 - **Double-click**: writes a new text, edits a text or opens a table.
 - `Ctrl`+wheel: zoom.
+- **Size**: the chosen item has a small square on the right for the width; text boxes also have one at the bottom for the height and one in the corner for both. If the text does not fit, the box grows. For exact sizes: right-click > *Size…* (or *Format > Row and column size…*); *As wide/tall as the text* makes them automatic again. By voice: *«titolo largo 8 centimetri»* (title 8 cm wide), *«titolo alto 4 centimetri»* (title 4 cm tall).
 - **Alignment guides**: when dragging or resizing an item, its edges and center snap to those of the others and to the center of the page, with a dashed pink line. With `Alt` there are no guides.
 
 ## Texts and tables

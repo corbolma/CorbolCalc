@@ -35,6 +35,7 @@ L'elenco completo, con i nomi esatti, è nel menu *? > Funzioni disponibili*. Pe
 - **Formati**: numero, intero, valuta, percentuale, data, più/meno decimali.
 - **Aspetto delle celle** (menu *Formato*): colore di sfondo e del testo, grassetto (`Ctrl+B`) e corsivo (`Ctrl+I`), carattere e dimensione (caselle a destra della barra della formula), bordi sottili o spessi, allineamento a sinistra, al centro o a destra.
 - **Celle unite**: *Unisci e centra*, *Unisci celle*, *Dividi celle*.
+- **Larghezza e altezza**: trascina il bordo delle lettere delle colonne o dei numeri delle righe; doppio clic sul bordo per adattare. *Formato > Dimensioni di righe e colonne…* fa scrivere le misure in millimetri per tutte le colonne e righe scelte, o le rimette automatiche. Si salvano nei file xlsx e ods.
 - Copia, incolla e riempi portano con sé anche l'aspetto e le celle unite.
 
 ## Modifica

@@ -23,6 +23,7 @@ namespace CorbolCalc
         public string Name;
         public double X, Y;             // mm
         public double W;                // mm; solo testi: 0 = largo quanto basta (le tabelle sono larghe quanto le colonne)
+        public double H;                // mm; solo testi: altezza della casella, 0 = alta quanto il testo (se il testo è più lungo, cresce)
         public string Text = "";        // a capo = \n
         public double Size = 11;        // punti
         public string Font;             // null = Segoe UI
@@ -738,13 +739,13 @@ namespace CorbolCalc
             if (Rich.Is(t))
             {
                 var l = LayRich(t, it);
-                return new RectangleF((float)it.X, (float)it.Y, (float)(it.W > 0 ? it.W : l.Max(x => x.W) + 0.6 + 2 * Pad), (float)(l.Count * LineHeight(it) + Pad));
+                return new RectangleF((float)it.X, (float)it.Y, (float)(it.W > 0 ? it.W : l.Max(x => x.W) + 0.6 + 2 * Pad), (float)Math.Max(it.H, l.Count * LineHeight(it) + Pad));
             }
             using (var sf = Fmt(0, it.W > 0))
             {
                 var s = Measure.MeasureString(t, FontOf(it.Size, it.Bold, it.Italic, FamilyOf(it)), new SizeF(it.W > 0 ? (float)Math.Max(1, it.W - 2 * Pad) : 10000f, 10000f), sf);
                 double w = it.W > 0 ? it.W : s.Width + 0.6 + 2 * Pad;
-                return new RectangleF((float)it.X, (float)it.Y, (float)w, (float)(s.Height + 2 * Pad * 0.5));
+                return new RectangleF((float)it.X, (float)it.Y, (float)w, (float)Math.Max(it.H, s.Height + 2 * Pad * 0.5));
             }
         }
 
@@ -929,6 +930,7 @@ namespace CorbolCalc
             {
                 var o = new Dictionary<string, object> { { "id", it.Id }, { "name", it.Name }, { "x", it.X }, { "y", it.Y }, { "size", it.Size } };
                 if (it.W > 0) o["w"] = it.W;
+                if (it.H > 0) o["h"] = it.H;
                 if (it.Font != null) o["font"] = it.Font;
                 if (it.Wrap) o["wrap"] = true;
                 if (it.RowMin.Count > 0) o["rowmin"] = it.RowMin.OrderBy(k => k.Key).Select(k => new object[] { k.Key, k.Value }).ToList();
@@ -1008,7 +1010,7 @@ namespace CorbolCalc
             {
                 var it = new PageItem
                 {
-                    Id = Int(o, "id", nextId), Name = Str(o, "name") ?? "?", X = Dbl(o, "x", 0), Y = Dbl(o, "y", 0), W = Dbl(o, "w", 0), Size = Math.Max(1, Dbl(o, "size", 11)),
+                    Id = Int(o, "id", nextId), Name = Str(o, "name") ?? "?", X = Dbl(o, "x", 0), Y = Dbl(o, "y", 0), W = Dbl(o, "w", 0), H = Dbl(o, "h", 0), Size = Math.Max(1, Dbl(o, "size", 11)),
                     Bold = Bool(o, "bold"), Italic = Bool(o, "italic"), Color = Int(o, "color", 0), Fill = Int(o, "fill", 0), Align = Int(o, "align", 0), Border = Bool(o, "border"), Repeat = Bool(o, "repeat"),
                     Text = Str(o, "text") ?? "", Image = Str(o, "image"), Font = Str(o, "font"), Wrap = Bool(o, "wrap")
                 };

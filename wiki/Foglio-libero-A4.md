@@ -16,6 +16,7 @@ Si apre dal **+** delle schede (*Foglio libero A4*) o con `Ctrl+Maiusc+N`; all'a
 - Frecce: 1 mm; con `Maiusc`: 1 cm.
 - **Doppio clic**: scrive un testo nuovo, cambia un testo o apre una tabella.
 - `Ctrl`+rotella: ingrandisce.
+- **Dimensioni**: l'elemento scelto ha un quadratino a destra per la larghezza; le caselle di testo ne hanno anche uno in basso per l'altezza e uno nell'angolo per tutte e due. Se il testo non ci sta la casella si allunga. Per le misure esatte: tasto destro > *Dimensioni…* (o *Formato > Dimensioni di righe e colonne…*); *Largo/Alto quanto il testo* le rimette automatiche. A voce: *«titolo largo 8 centimetri»*, *«titolo alto 4 centimetri»*.
 - **Guide di allineamento**: trascinando o allargando un elemento, bordi e centro si attaccano a quelli degli altri e al centro del foglio, con una linea rosa tratteggiata. Con `Alt` le guide non ci sono.
 
 ## Testi e tabelle

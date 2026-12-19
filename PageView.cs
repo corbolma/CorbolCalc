@@ -27,10 +27,10 @@ namespace CorbolCalc
         double zoom = 1;
         readonly List<string> undo = new List<string>(), redo = new List<string>();
 
-        enum Drag { None, Pending, Move, Width }
+        enum Drag { None, Pending, Move, Width, Height, Both }
         Drag drag;
         Point dragFrom;
-        double startX, startY, startW;
+        double startX, startY, startW, startH;
         string dragBefore;
         RichBox editor;
         PageItem editorItem;
@@ -321,6 +321,32 @@ namespace CorbolCalc
             return new Rectangle(r.Right - h / 2 + S(2), r.Top + r.Height / 2 - h / 2, h, h);
         }
 
+        // Solo le caselle di testo: in basso l'altezza, nell'angolo larghezza e altezza insieme
+        Rectangle HeightHandle(PageItem it)
+        {
+            var r = ToScreen(Page.Bounds(it));
+            int h = S(9);
+            return new Rectangle(r.Left + r.Width / 2 - h / 2, r.Bottom - h / 2 + S(2), h, h);
+        }
+
+        Rectangle CornerHandle(PageItem it)
+        {
+            var r = ToScreen(Page.Bounds(it));
+            int h = S(9);
+            return new Rectangle(r.Right - h / 2 + S(2), r.Bottom - h / 2 + S(2), h, h);
+        }
+
+        // Quale maniglia dell'elemento scelto è sotto il mouse
+        Drag HandleAt(Point p)
+        {
+            var it = Selected;
+            if (it == null || it == Page.Editing) return Drag.None;
+            if (it.IsText && CornerHandle(it).Contains(p)) return Drag.Both;
+            if (it.IsText && HeightHandle(it).Contains(p)) return Drag.Height;
+            if (WidthHandle(it).Contains(p)) return Drag.Width;
+            return Drag.None;
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus();
@@ -328,14 +354,15 @@ namespace CorbolCalc
             base.OnMouseDown(e);
             drag = Drag.None;
             guides.Clear();
-            bool handle = Selected != null && WidthHandle(Selected).Contains(e.Location);
-            var it = handle ? Selected : Hit(e.Location);
+            var handle = HandleAt(e.Location);
+            var it = handle != Drag.None ? Selected : Hit(e.Location);
             Select(it);
             if (e.Button == MouseButtons.Right) { if (Menu != null) Menu(e.Location, MmX(e.X), MmY(e.Y)); return; }
             if (e.Button != MouseButtons.Left || it == null) return;
-            drag = handle ? Drag.Width : Drag.Pending;
+            drag = handle != Drag.None ? handle : Drag.Pending;
             dragFrom = e.Location;
-            startX = it.X; startY = it.Y; startW = Page.Bounds(it).Width;
+            var b0 = Page.Bounds(it);
+            startX = it.X; startY = it.Y; startW = b0.Width; startH = b0.Height;
             dragBefore = Page.ToJson();
         }
 
@@ -344,7 +371,8 @@ namespace CorbolCalc
             base.OnMouseMove(e);
             if (drag == Drag.None || Selected == null)
             {
-                Cursor = Selected != null && WidthHandle(Selected).Contains(e.Location) ? Cursors.SizeWE : Hit(e.Location) != null ? Cursors.SizeAll : Cursors.Default;
+                var hd = HandleAt(e.Location);
+                Cursor = hd == Drag.Width ? Cursors.SizeWE : hd == Drag.Height ? Cursors.SizeNS : hd == Drag.Both ? Cursors.SizeNWSE : Hit(e.Location) != null ? Cursors.SizeAll : Cursors.Default;
                 return;
             }
             int dx = e.X - dragFrom.X, dy = e.Y - dragFrom.Y;
@@ -378,14 +406,38 @@ namespace CorbolCalc
             else
             {
                 guides.Clear();
-                double w = startW + dx / K, edge = it.X + w, near = fine ? 0 : GuideMm;
-                double? to = null;
-                foreach (var t in Targets(it, true).Where(k => !k.Center))
-                    if (Math.Abs(t.At - edge) <= near) { near = Math.Abs(t.At - edge); to = t.At; }
-                w = Math.Max(10, to != null ? to.Value - it.X : Snap(w, step));
-                if (it.IsTable) Page.SetTableWidth(it, w); else it.W = w;
-                if (to != null) ShowGuides(it, true, false);
-                if (Info != null) Info(L.F("{0}: largo {1} mm", "{0}: {1} mm wide", it.Name, w));
+                bool toX = false, toY = false;
+                double w = 0, h = 0;
+                if (drag != Drag.Height)
+                {
+                    w = startW + dx / K;
+                    double edge = it.X + w, near = fine ? 0 : GuideMm;
+                    double? to = null;
+                    foreach (var t in Targets(it, true).Where(k => !k.Center))
+                        if (Math.Abs(t.At - edge) <= near) { near = Math.Abs(t.At - edge); to = t.At; }
+                    w = Math.Max(10, to != null ? to.Value - it.X : Snap(w, step));
+                    if (it.IsTable) Page.SetTableWidth(it, w); else it.W = w;
+                    toX = to != null;
+                }
+                if (drag != Drag.Width)
+                {
+                    // il bordo di sotto si attacca a quelli degli altri elementi della pagina
+                    h = startH + dy / K;
+                    double top = Page.LocalY(it), edge = top + h, near = fine ? 0 : GuideMm;
+                    double? to = null;
+                    foreach (var t in Targets(it, false).Where(k => !k.Center))
+                        if (Math.Abs(t.At - edge) <= near) { near = Math.Abs(t.At - edge); to = t.At; }
+                    h = Math.Max(3, Math.Min(Page.Height - top, to != null ? to.Value - top : Snap(h, step)));
+                    it.H = h;
+                    toY = to != null;
+                }
+                if (toX || toY) ShowGuides(it, toX, toY);
+                if (Info != null)
+                {
+                    var b = Page.Bounds(it);
+                    Info(drag == Drag.Width ? L.F("{0}: largo {1} mm", "{0}: {1} mm wide", it.Name, w)
+                        : L.F("{0}: {1:0.#} × {2:0.#} mm (Alt: al millimetro)", "{0}: {1:0.#} × {2:0.#} mm (Alt: by the millimetre)", it.Name, b.Width, b.Height));
+                }
             }
             Invalidate();
         }
@@ -482,7 +534,7 @@ namespace CorbolCalc
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            bool moved = drag == Drag.Move || drag == Drag.Width;
+            bool moved = drag == Drag.Move || drag == Drag.Width || drag == Drag.Height || drag == Drag.Both;
             drag = Drag.None;
             if (guides.Count > 0) { guides.Clear(); Invalidate(); }
             if (moved) { Commit(dragBefore, null); if (SelectionChanged != null) SelectionChanged(); }
@@ -589,9 +641,13 @@ namespace CorbolCalc
                             r.Inflate(S(2), S(2));
                             g.DrawRectangle(p, r);
                         }
-                    var h = WidthHandle(Selected);
-                    g.FillRectangle(Brushes.White, h);
-                    using (var p = new Pen(accent, S(1))) g.DrawRectangle(p, h);
+                    var handles = Selected.IsText ? new[] { WidthHandle(Selected), HeightHandle(Selected), CornerHandle(Selected) } : new[] { WidthHandle(Selected) };
+                    using (var p = new Pen(accent, S(1)))
+                        foreach (var h in handles)
+                        {
+                            g.FillRectangle(Brushes.White, h);
+                            g.DrawRectangle(p, h);
+                        }
                 }
                 PaintGuides(g);
                 PaintRulers(g, pages, f);

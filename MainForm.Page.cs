@@ -360,6 +360,8 @@ namespace CorbolCalc
                 })));
                 else if (it.IsImage) m.Items.Add(Mi(L.T("Usa come logo", "Use as logo"), Keys.None, () => { SaveLogo(d.Page.Images[it.Image]); v.Change(() => Rename(d.Page, it, "Logo")); }));
                 else if (it.W > 0) m.Items.Add(Mi(L.T("Largo quanto il testo", "As wide as the text"), Keys.None, () => v.Change(() => it.W = 0)));
+                if (it.IsText && it.H > 0) m.Items.Add(Mi(L.T("Alto quanto il testo", "As tall as the text"), Keys.None, () => v.Change(() => it.H = 0)));
+                m.Items.Add(Mi(L.T("Dimensioni…", "Size…"), Keys.None, () => ItemSizeDialog(d)));
                 m.Items.Add(Mi(it.Border ? L.T("Togli le linee", "Remove lines") : L.T("Metti le linee", "Add lines"), Keys.None, () => v.Change(() => it.Border = !it.Border)));
                 if (!it.IsTable) m.Items.Add(Mi(it.Repeat ? L.T("Solo su questa pagina", "Only on this page") : L.T("Ripeti su tutte le pagine", "Repeat on all pages"), Keys.None, () => v.Change(() => it.Repeat = !it.Repeat)));
                 m.Items.Add(Mi(L.T("Duplica", "Duplicate"), Keys.None, () => v.Change(() => Duplicate(d, it, 5, 5))));
@@ -382,6 +384,36 @@ namespace CorbolCalc
             }
             m.Closed += delegate { BeginInvoke((Action)m.Dispose); };
             m.Show(v, pt);
+        }
+
+        // Larghezza e altezza dell'elemento scelto, scritte in millimetri
+        void ItemSizeDialog(Doc d)
+        {
+            var v = d.View;
+            var it = v.Selected;
+            if (it == null) { Msg(L.T("Scegli prima un testo, una tabella o un'immagine", "Choose a text, a table or an image first")); return; }
+            var b = d.Page.Bounds(it);
+            string info = it.IsText ? L.F("Casella di testo «{0}». Se il testo non ci sta, la casella si allunga.", "Text box “{0}”. If the text does not fit, the box grows.", it.Name)
+                        : it.IsTable ? L.F("Tabella «{0}»: le colonne si allargano in proporzione. L'altezza delle righe segue il carattere.", "Table “{0}”: columns are widened in proportion. Row height follows the font.", it.Name)
+                        : L.F("Immagine «{0}»: l'altezza segue la larghezza.", "Image “{0}”: the height follows the width.", it.Name);
+            using (var f = new SizeDialog(L.T("Dimensioni", "Size"), info,
+                b.Width, it.IsText && it.W <= 0, it.IsText ? L.T("Largo quanto il testo", "As wide as the text") : null,
+                it.IsText ? b.Height : (double?)null, it.H <= 0, L.T("Alto quanto il testo", "As tall as the text"), uiScale))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK || (f.NewWidth == null && f.NewHeight == null)) return;
+                v.Change(() =>
+                {
+                    if (f.NewWidth != null)
+                    {
+                        double w = f.NewWidth.Value;
+                        if (double.IsNaN(w)) it.W = 0;
+                        else if (it.IsTable) d.Page.SetTableWidth(it, Math.Min(d.Page.Width, w));
+                        else it.W = Math.Max(5, Math.Min(d.Page.Width, w));
+                    }
+                    if (f.NewHeight != null && it.IsText) it.H = double.IsNaN(f.NewHeight.Value) ? 0 : Math.Max(3, Math.Min(d.Page.Height, f.NewHeight.Value));
+                    d.Page.KeepInside(it);
+                });
+            }
         }
 
         // Il nome serve per chiamarlo a voce e per i valori nei testi ({Nome!C5})
@@ -442,7 +474,7 @@ namespace CorbolCalc
         static PageItem Adopt(Doc d, PageDoc from, PageItem src, double dx, double dy)
         {
             var n = d.Page.Add(src.IsTable, src.Name);
-            n.Text = src.Text; n.Size = src.Size; n.Bold = src.Bold; n.Italic = src.Italic; n.Color = src.Color; n.Fill = src.Fill; n.Align = src.Align; n.Border = src.Border; n.W = src.W; n.Repeat = src.Repeat; n.Font = src.Font; n.Wrap = src.Wrap; n.RowMin = src.RowMin;
+            n.Text = src.Text; n.Size = src.Size; n.Bold = src.Bold; n.Italic = src.Italic; n.Color = src.Color; n.Fill = src.Fill; n.Align = src.Align; n.Border = src.Border; n.W = src.W; n.H = src.H; n.Repeat = src.Repeat; n.Font = src.Font; n.Wrap = src.Wrap; n.RowMin = src.RowMin;
             n.MinRows = src.MinRows; n.MinCols = src.MinCols;
             if (src.IsTable) n.Sheet = d.Page.Wire(src.Sheet);
             byte[] data;
@@ -848,7 +880,7 @@ Operations:
 {""op"":""table"", ""name"":""Quote"", ""at"":""B8"", ""rows"":[[""Item"",""Qty"",""Price"",""Total""],[""Window"",2,350,""=B2*C2""]], ""header"":true, ""width"":170}   new table; its cells are A1, B1... INSIDE the table, and formulas refer to them
 {""op"":""logo"", ""at"":""top left"", ""width"":40}   adds the user's saved logo (only if the page has none; no other images can be added by you)
 {""op"":""move"", ""item"":""Title"", ""at"":""C4""}
-{""op"":""edit"", ""item"":""Title"", ...any property}   text, size (points), font (an installed font name such as Georgia), bold, italic, width (mm; for a text it wraps there, null = as wide as the text), align (left, center, right), color and fill (#RRGGBB or null), border (true/false), repeat (true = text or image shown on every page, for letterheads and footers), name (renames)
+{""op"":""edit"", ""item"":""Title"", ...any property}   text, size (points), font (an installed font name such as Georgia), bold, italic, width (mm; for a text it wraps there, null = as wide as the text), height (mm, texts only: the box is at least this tall, null = as tall as the text), align (left, center, right), color and fill (#RRGGBB or null), border (true/false), repeat (true = text or image shown on every page, for letterheads and footers), name (renames)
 {""op"":""cells"", ""item"":""Quote"", ""ops"":[ ...cell operations, see below... ], ""fit"":true}   changes inside a table; fit = resize the columns to their content
 {""op"":""delete"", ""item"":""Title""}   {""op"":""duplicate"", ""item"":""Quote"", ""at"":""B20""}   {""op"":""page"", ""landscape"":true, ""add"":true, ""delete"":2, ""numbers"":true, ""font"":""Georgia""}   any of: font of the whole page and of new elements, orientation, add a page at the end, delete page 2 with its content, page numbers
 
@@ -1059,6 +1091,7 @@ Cell operations, allowed only inside ""cells"":
             if (op.ContainsKey("fill")) it.Fill = ColorArg(Str(op, "fill"));
             string a = Str(op, "align");
             if (a != null) it.Align = a == "center" ? Cell.AlignCenter : a == "right" ? Cell.AlignRight : a == "left" ? Cell.AlignLeft : 0;
+            if (op.ContainsKey("height") && it.IsText) it.H = op["height"] == null ? 0 : Math.Max(3, Math.Min(p.Height, Mm(op, "height")));
             if (op.ContainsKey("width"))
             {
                 if (op["width"] == null) { if (it.IsText) it.W = 0; }

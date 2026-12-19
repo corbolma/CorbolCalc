@@ -277,6 +277,7 @@ namespace CorbolCalc
                 miBold.Checked = x != null && x.Bold;
                 miItalic.Checked = x != null && x.Italic;
             };
+            fmt.DropDownItems.Add(Mi(L.T("Dimensioni di &righe e colonne…", "&Row and column size…"), Keys.None, CellSizeDialog));
             fmt.DropDownItems.Add(AlignMenu());
             fmt.DropDownItems.Add(Mi(L.T("&Unisci e centra", "&Merge and center"), Keys.None, () => MergeSel(true)));
             fmt.DropDownItems.Add(Mi(L.T("U&nisci celle", "Merge ce&lls"), Keys.None, () => MergeSel(false)));
@@ -738,7 +739,7 @@ namespace CorbolCalc
                 VirtualMode = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
-                AllowUserToResizeRows = false,
+                AllowUserToResizeRows = d.Page == null,     // nelle tabelle del foglio libero l'altezza viene dal carattere
                 AllowUserToOrderColumns = false,
                 SelectionMode = DataGridViewSelectionMode.CellSelect,
                 EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2,
@@ -833,6 +834,26 @@ namespace CorbolCalc
                 d.Dirty = true;
                 UpdateTitle(d);
             };
+            g.RowHeightChanged += (s, e) =>
+            {
+                if (fittingRows || d.Page != null) return;
+                int r = e.Row.Index, h = e.Row.Height, old;
+                if (d.Sheet.RowHeights.TryGetValue(r, out old) && old == h) return;
+                d.Sheet.RowHeights[r] = h;
+                d.TallRows.Add(r);
+                d.Dirty = true;
+                UpdateTitle(d);
+            };
+            g.RowDividerDoubleClick += (s, e) =>
+            {
+                // doppio clic sul bordo del numero di riga: torna all'altezza automatica
+                if (d.Page != null || e.RowIndex < 0) return;
+                e.Handled = true;
+                if (!d.Sheet.RowHeights.Remove(e.RowIndex)) return;
+                d.Dirty = true;
+                FitRows(d, g);
+                UpdateTitle(d);
+            };
             g.KeyDown += (s, e) => { if (!ShiftArrow(d, g, e)) GridKeyDown(d, e); };
             g.KeyUp += (s, e) => { if (e.Shift && !g.IsCurrentCellInEditMode && (e.KeyCode == Keys.Home || e.KeyCode == Keys.End || e.KeyCode == Keys.PageUp || e.KeyCode == Keys.PageDown || (e.KeyCode >= Keys.Left && e.KeyCode <= Keys.Down))) ExtendSelectionToMerges(d, g); };
             g.ColumnHeaderMouseClick += (s, e) =>
@@ -884,7 +905,11 @@ namespace CorbolCalc
                 }
                 g.Columns.AddRange(list.ToArray());
             }
-            if (rows > g.RowCount) g.RowCount = Math.Min(rows, Sheet.MaxRows);
+            if (rows > g.RowCount)
+            {
+                g.RowCount = Math.Min(rows, Sheet.MaxRows);
+                if (d.Sheet.RowHeights.Count > 0) FitRows(d, g);     // le righe nuove con un'altezza scelta
+            }
         }
 
         // Dopo una modifica: righe/colonne sufficienti, larghezze, griglia ridisegnata, titolo
@@ -1036,10 +1061,18 @@ namespace CorbolCalc
                 int h = CellFont(g, x).Height + 6;
                 if (h > g.RowTemplate.Height && (!need.TryGetValue(r, out old) || h > old)) need[r] = h;
             }
-            foreach (int r in d.TallRows.Where(r => !need.ContainsKey(r) && r < g.RowCount).ToList()) g.Rows[r].Height = g.RowTemplate.Height;
-            foreach (var kv in need) if (RowHeight(g, kv.Key) != kv.Value) g.Rows[kv.Key].Height = kv.Value;
+            foreach (var kv in d.Sheet.RowHeights) if (kv.Key < g.RowCount) need[kv.Key] = Math.Max(4, kv.Value);   // l'altezza scelta vale più del carattere
+            fittingRows = true;
+            try
+            {
+                foreach (int r in d.TallRows.Where(r => !need.ContainsKey(r) && r < g.RowCount).ToList()) g.Rows[r].Height = g.RowTemplate.Height;
+                foreach (var kv in need) if (RowHeight(g, kv.Key) != kv.Value) g.Rows[kv.Key].Height = kv.Value;
+            }
+            finally { fittingRows = false; }
             d.TallRows = new HashSet<int>(need.Keys);
         }
+
+        bool fittingRows;       // le righe cambiate dal programma non sono altezze scelte dall'utente
 
         static int RowHeight(DataGridView g, int r) { return g.Rows.SharedRow(r).Height; }     // senza staccarla dalle righe condivise
 
@@ -1753,6 +1786,51 @@ namespace CorbolCalc
         }
 
         // Formato > Unisci: center = "Unisci e centra"
+        // Larghezza delle colonne e altezza delle righe scelte, in millimetri (nel foglio libero: l'elemento scelto)
+        void CellSizeDialog()
+        {
+            var d = active;
+            if (d == null) return;
+            if (PageMode(d)) { ItemSizeDialog(d); return; }
+            CommitEdit(d);
+            var g = d.Grid;
+            var sel = Sel(d);
+            if (sel.R2 >= g.RowCount || sel.C2 >= g.ColumnCount) return;
+            bool rows = d.Page == null;      // nelle tabelle del foglio libero l'altezza viene dal carattere
+            Func<int, double> mm = px => px * 25.4 / 96;
+            string cols = sel.C1 == sel.C2 ? Sheet.ColName(sel.C1) : Sheet.ColName(sel.C1) + "–" + Sheet.ColName(sel.C2);
+            string rws = sel.R1 == sel.R2 ? (sel.R1 + 1).ToString(CultureInfo.CurrentCulture) : (sel.R1 + 1) + "–" + (sel.R2 + 1);
+            string info = rows ? L.F("Colonne {0}, righe {1}.", "Columns {0}, rows {1}.", cols, rws) : L.F("Colonne {0}.", "Columns {0}.", cols);
+            info += "\n" + L.T("Anche trascinando il bordo delle lettere delle colonne o dei numeri delle righe; doppio clic sul bordo per adattare.", "You can also drag the edge of the column letters or row numbers; double-click the edge to fit.");
+            using (var f = new SizeDialog(L.T("Dimensioni di righe e colonne", "Row and column size"), info,
+                mm(g.Columns[sel.C1].Width), false, L.T("Adatta al contenuto", "Fit to content"),
+                rows ? mm(RowHeight(g, sel.R1)) : (double?)null, !d.Sheet.RowHeights.ContainsKey(sel.R1), L.T("Automatica (secondo il carattere)", "Automatic (from the font)"), uiScale))
+            {
+                if (f.ShowDialog(this) != DialogResult.OK || (f.NewWidth == null && f.NewHeight == null)) return;
+                Change(d, true, () =>
+                {
+                    if (f.NewWidth != null)
+                        for (int c = sel.C1; c <= sel.C2; c++)
+                        {
+                            int px;
+                            if (double.IsNaN(f.NewWidth.Value))
+                            {
+                                g.AutoResizeColumn(c, DataGridViewAutoSizeColumnMode.AllCells);
+                                px = Math.Max(30, g.Columns[c].Width + 4);
+                            }
+                            else px = Math.Max(8, (int)Math.Round(f.NewWidth.Value * 96 / 25.4));
+                            if (px == DefaultWidth) d.Sheet.ColWidths.Remove(c); else d.Sheet.ColWidths[c] = px;
+                        }
+                    if (f.NewHeight != null && rows)
+                        for (int r = sel.R1; r <= sel.R2 && r - sel.R1 < 100000; r++)
+                        {
+                            if (double.IsNaN(f.NewHeight.Value)) d.Sheet.RowHeights.Remove(r);
+                            else d.Sheet.RowHeights[r] = Math.Max(4, (int)Math.Round(f.NewHeight.Value * 96 / 25.4));
+                        }
+                });
+            }
+        }
+
         void MergeSel(bool center)
         {
             if (OnItem(null)) return;

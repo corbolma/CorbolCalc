@@ -561,7 +561,7 @@ namespace CorbolCalc
                     }
                     string text = p.ResolveOn(it.Text, page);
                     if (text.Trim().Length == 0) continue;
-                    Frame(body, b.X + PageDoc.Pad, y + 0.5, b.Width - 2 * PageDoc.Pad + (it.W > 0 ? 0 : 1 + b.Width * 0.03), text, it.Size, it.Bold, it.Italic, it.Color, it.Fill, it.Border, it.Align, it.Font);
+                    Frame(body, b.X + PageDoc.Pad, y + 0.5, b.Width - 2 * PageDoc.Pad + (it.W > 0 ? 0 : 1 + b.Width * 0.03), text, it.Size, it.Bold, it.Italic, it.Color, it.Fill, it.Border, it.Align, it.Font, it.H > 0 ? b.Height - 1 : 0);
                 }
                 if (p.Numbers && pages > 1)
                     Frame(body, 10, p.Height - 10, p.Width - 20, L.F("pagina {0} di {1}", "page {0} of {1}", page + 1, pages), 8.5, false, false, 0x5A5A5A, 0, false, Cell.AlignCenter);
@@ -607,11 +607,11 @@ namespace CorbolCalc
         }
 
         // Un testo in una cornice di Word, in un punto preciso della pagina
-        static void Frame(StringBuilder sb, double x, double y, double w, string text, double size, bool bold, bool italic, int color, int fill, bool border, int align, string font = null)
+        static void Frame(StringBuilder sb, double x, double y, double w, string text, double size, bool bold, bool italic, int color, int fill, bool border, int align, string font = null, double h = 0)
         {
             string line = "=\"single\" w:sz=\"4\" w:space=\"2\" w:color=\"000000\"/>";
             foreach (var ln in Rich.Lines(text))
-                sb.Append("<w:p><w:pPr><w:framePr w:w=\"" + Tw(Math.Max(3, w)) + "\" w:wrap=\"around\" w:vAnchor=\"page\" w:hAnchor=\"page\" w:x=\"" + Math.Max(1, (int)(x * 1440 / 25.4)) + "\" w:y=\"" + Math.Max(1, (int)(y * 1440 / 25.4)) + "\"/>" +
+                sb.Append("<w:p><w:pPr><w:framePr w:w=\"" + Tw(Math.Max(3, w)) + "\"" + (h > 0 ? " w:h=\"" + Tw(h) + "\" w:hRule=\"atLeast\"" : "") + " w:wrap=\"around\" w:vAnchor=\"page\" w:hAnchor=\"page\" w:x=\"" + Math.Max(1, (int)(x * 1440 / 25.4)) + "\" w:y=\"" + Math.Max(1, (int)(y * 1440 / 25.4)) + "\"/>" +
                     (border ? "<w:pBdr><w:top w:val" + line + "<w:left w:val" + line + "<w:bottom w:val" + line + "<w:right w:val" + line + "</w:pBdr>" : "") +
                     (fill != 0 ? "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"" + Rgb(fill) + "\"/>" : "") +
                     "<w:spacing w:before=\"0\" w:after=\"0\"/>" + Jc(align) + "</w:pPr>" + Run(ln.TrimEnd('\r'), size, bold, italic, color, font) + "</w:p>");

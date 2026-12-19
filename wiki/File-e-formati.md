@@ -14,14 +14,14 @@
 Il salvataggio scrive prima un file temporaneo e poi sostituisce l'originale.
 
 ## Excel (.xlsx)
-- Valori, formule (anche quelle condivise di Excel), formati numerici, colori (anche quelli del tema di Excel), grassetto, corsivo, bordi, allineamento, celle unite e larghezza delle colonne.
+- Valori, formule (anche quelle condivise di Excel), formati numerici, colori (anche quelli del tema di Excel), grassetto, corsivo, bordi, allineamento, celle unite, larghezza delle colonne e altezza delle righe.
 - Si apre il foglio attivo, o il primo con dati. Se il file ne ha più d'uno, si salva con un altro nome, per non perdere gli altri.
 - Le formule con funzioni che CorbolCalc non conosce (per esempio `XLOOKUP`) mostrano il valore calcolato da Excel.
 - Le celle `=AI(...)` si salvano come valori.
 - I numeri con un'unità restano numeri, con l'unità nel formato (vedi [[Unità di misura|Unita-di-misura]]).
 
 ## LibreOffice (.ods)
-Lettura e salvataggio di valori, formule (convertite dalla sintassi OpenFormula, per esempio `of:=SUM([.A1:.A3])`), formati numerici, date, colori, grassetto, corsivo, bordi, allineamento, celle unite e larghezza delle colonne. Come per l'.xlsx si apre il foglio attivo; le formule che puntano ad altri fogli tengono il valore salvato nel file.
+Lettura e salvataggio di valori, formule (convertite dalla sintassi OpenFormula, per esempio `of:=SUM([.A1:.A3])`), formati numerici, date, colori, grassetto, corsivo, bordi, allineamento, celle unite, larghezza delle colonne e altezza delle righe. Come per l'.xlsx si apre il foglio attivo; le formule che puntano ad altri fogli tengono il valore salvato nel file.
 
 ## CSV e TSV
 Separatore (`;` `,` tabulazione) e codifica (UTF-8, UTF-16, ANSI) sono riconosciuti da soli. Il CSV salva solo i valori: se il foglio ha formule, CorbolCalc propone l'.xlsx.

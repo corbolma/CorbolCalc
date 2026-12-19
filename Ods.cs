@@ -95,6 +95,8 @@ namespace CorbolCalc
             foreach (var r in table.Descendants(Table + "table-row"))
             {
                 int rowRep = Rep(r, "number-rows-repeated");
+                int ht = styles.RowHeight((string)r.Attribute(Table + "style-name"));
+                if (ht > 0) for (int k = 0; k < Math.Min(rowRep, 1000) && row + k < Sheet.MaxRows; k++) s.RowHeights[row + k] = ht;
                 var cells = r.Elements().Where(e => e.Name == Table + "table-cell" || e.Name == Table + "covered-table-cell").ToList();
                 // una cella vuota conta se ha colori, grassetto/corsivo, bordi o allineamento (solo il suo stile, non quello della colonna: sarebbero migliaia di celle)
                 Func<XElement, bool> used = e => HasContent(e) || Spanned(e) || styles.Styled((string)e.Attribute(Table + "style-name"));
@@ -347,6 +349,8 @@ namespace CorbolCalc
             auto.Append("<style:style style:name=\"co0\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"" + Cm(90) + "\"/></style:style>");
             for (int i = 0; i < widths.Count; i++)
                 auto.Append("<style:style style:name=\"co" + (i + 1) + "\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"" + Cm(widths[i]) + "\"/></style:style>");
+            foreach (int h in s.RowHeights.Values.Distinct())
+                auto.Append("<style:style style:name=\"ro" + h + "\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"" + Cm(h) + "\" style:use-optimal-row-height=\"false\"/></style:style>");
             for (int i = 0; i < formats.Count; i++) auto.Append(DataStyle("N" + (i + 1), formats[i]));
             for (int i = 0; i < cellStyles.Count; i++)
             {
@@ -411,11 +415,14 @@ namespace CorbolCalc
             var rowsUsed = new SortedSet<int>(byRow.Keys);
             foreach (var m in s.Merges) for (int r = m.R1; r <= m.R2; r++) rowsUsed.Add(r);
             if (lay != null) foreach (int r in lay.RowMm.Keys) rowsUsed.Add(r);
+            foreach (int r in s.RowHeights.Keys) rowsUsed.Add(r);
             int lastRow = -1;
             foreach (int r in rowsUsed)
             {
                 if (r > lastRow + 1) body.Append("<table:table-row table:number-rows-repeated=\"" + (r - lastRow - 1) + "\"><table:table-cell table:number-columns-repeated=\"" + cols + "\"/></table:table-row>");
-                body.Append(lay != null && lay.RowMm.ContainsKey(r) ? "<table:table-row table:style-name=\"rr" + r + "\">" : "<table:table-row>");
+                int rh;
+                body.Append(lay != null && lay.RowMm.ContainsKey(r) ? "<table:table-row table:style-name=\"rr" + r + "\">" :
+                            s.RowHeights.TryGetValue(r, out rh) ? "<table:table-row table:style-name=\"ro" + rh + "\">" : "<table:table-row>");
                 Dictionary<int, Cell> row;
                 if (!byRow.TryGetValue(r, out row)) row = new Dictionary<int, Cell>();
                 var colsUsed = new SortedSet<int>(row.Keys);
@@ -619,6 +626,16 @@ namespace CorbolCalc
                         if (n != null && !dataStyles.ContainsKey(n)) dataStyles[n] = e;
                     }
                 }
+            }
+
+            // Altezza di riga scelta a mano (in pixel); 0 = calcolata dal programma
+            public int RowHeight(string name)
+            {
+                XElement st;
+                if (name == null || !styles.TryGetValue(name + "|table-row", out st)) return 0;
+                var p = st.Element(Style + "table-row-properties");
+                if (p == null || (string)p.Attribute(Style + "use-optimal-row-height") == "true") return 0;
+                return Length((string)p.Attribute(Style + "row-height"));
             }
 
             public int ColumnWidth(string name)

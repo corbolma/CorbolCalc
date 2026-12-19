@@ -65,6 +65,7 @@ namespace CorbolCalc
 
         readonly Dictionary<long, Cell> cells = new Dictionary<long, Cell>();
         public Dictionary<int, int> ColWidths = new Dictionary<int, int>();   // pixel, per le colonne cambiate
+        public Dictionary<int, int> RowHeights = new Dictionary<int, int>();  // pixel, per le righe con un'altezza scelta
         List<Range> merges = new List<Range>();                                // celle unite (si cambiano solo con Begin(true))
 
         // Valori calcolati (si svuota a ogni modifica) e celle in calcolo (per i riferimenti circolari)
@@ -311,7 +312,7 @@ namespace CorbolCalc
         {
             public List<KeyValuePair<long, Cell>> Cells;      // celle cambiate (com'erano)
             public Dictionary<long, Cell> Full;               // tutto il foglio (operazioni su righe e colonne)
-            public Dictionary<int, int> Widths;
+            public Dictionary<int, int> Widths, Heights;
             public List<Range> Merges;
             public List<ShiftInfo> Shifts;
         }
@@ -322,7 +323,7 @@ namespace CorbolCalc
         // Begin/End intorno a una modifica: diventa un solo passo di annulla. wholeSheet per inserimenti, eliminazioni, ordinamenti.
         public void Begin(bool wholeSheet)
         {
-            if (wholeSheet) full = new Step { Full = Snapshot(), Shifts = new List<ShiftInfo>(Shifts), Widths = new Dictionary<int, int>(ColWidths), Merges = new List<Range>(merges) };
+            if (wholeSheet) full = new Step { Full = Snapshot(), Shifts = new List<ShiftInfo>(Shifts), Widths = new Dictionary<int, int>(ColWidths), Heights = new Dictionary<int, int>(RowHeights), Merges = new List<Range>(merges) };
             recording = new List<KeyValuePair<long, Cell>>();
             recorded = new HashSet<long>();
         }
@@ -352,10 +353,11 @@ namespace CorbolCalc
             Step back;
             if (s.Full != null)
             {
-                back = new Step { Full = Snapshot(), Shifts = new List<ShiftInfo>(Shifts), Widths = new Dictionary<int, int>(ColWidths), Merges = new List<Range>(merges) };
+                back = new Step { Full = Snapshot(), Shifts = new List<ShiftInfo>(Shifts), Widths = new Dictionary<int, int>(ColWidths), Heights = new Dictionary<int, int>(RowHeights), Merges = new List<Range>(merges) };
                 cells.Clear();
                 foreach (var kv in s.Full) cells[kv.Key] = kv.Value.Clone();
                 ColWidths = new Dictionary<int, int>(s.Widths);
+                RowHeights = new Dictionary<int, int>(s.Heights);
                 merges = new List<Range>(s.Merges);
                 Shifts = new List<ShiftInfo>(s.Shifts);
             }
@@ -399,16 +401,16 @@ namespace CorbolCalc
                 if (Formula.IsFormula(x.Raw)) x.Raw = Formula.Adjust(x.Raw, rows, at, n);
                 cells[rows ? Key(p, c) : Key(r, p)] = x;
             }
-            if (!rows)
             {
                 var w = new Dictionary<int, int>();
-                foreach (var kv in ColWidths)
+                foreach (var kv in rows ? RowHeights : ColWidths)
                 {
                     int c = kv.Key;
                     if (n < 0 && c >= at && c < at - n) continue;
+                    if ((c >= at ? c + n : c) >= (rows ? MaxRows : MaxCols)) continue;
                     w[c >= at ? c + n : c] = kv.Value;
                 }
-                ColWidths = w;
+                if (rows) RowHeights = w; else ColWidths = w;
             }
             // celle unite: si spostano, si allargano se si inserisce in mezzo, si accorciano se si elimina una parte
             var moved = new List<Range>();
